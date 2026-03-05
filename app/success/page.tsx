@@ -2,6 +2,8 @@ import React from 'react';
 import Stripe from 'stripe';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 
+export const dynamic = 'force-dynamic';
+
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
   apiVersion: '2025-02-11-preview' as any,
 });
@@ -22,9 +24,15 @@ async function getRoast(pitch: string) {
 export default async function SuccessPage({
   searchParams,
 }: {
-  searchParams: { session_id: string };
+  searchParams: Promise<{ session_id: string }>;
 }) {
-  const session = await stripe.checkout.sessions.retrieve(searchParams.session_id);
+  const { session_id } = await searchParams;
+  
+  if (!session_id) {
+    return <div>Missing session ID. Go back and pay up.</div>;
+  }
+
+  const session = await stripe.checkout.sessions.retrieve(session_id);
   const pitch = session.metadata?.pitch || "Unknown startup";
   const roast = await getRoast(pitch);
 
@@ -42,7 +50,7 @@ export default async function SuccessPage({
         </div>
 
         <div className="prose prose-invert prose-orange max-w-none bg-zinc-900/50 p-8 rounded-2xl border border-zinc-800 shadow-2xl">
-          <div className="text-lg whitespace-pre-wrap leading-relaxed">
+          <div className="text-lg whitespace-pre-wrap leading-relaxed text-zinc-300">
             {roast}
           </div>
         </div>
